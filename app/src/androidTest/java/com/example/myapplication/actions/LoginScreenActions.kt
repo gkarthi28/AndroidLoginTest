@@ -14,7 +14,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import com.example.myapplication.testtags.LoginTestTag
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 
 class LoginScreenActions(private val composeRule: ComposeTestRule) {
 
@@ -70,8 +72,18 @@ class LoginScreenActions(private val composeRule: ComposeTestRule) {
             .onNodeWithTag(LoginTestTag.ERROR_TEXT)
             .assertIsDisplayed()
         composeRule
-            .onNodeWithText(message)
-            .assertExists()
+            .onNodeWithTag(LoginTestTag.ERROR_TEXT)
+            .assertTextContains(message)
+    }
+
+    fun assertLockedTextDisplayed(message: String) = apply {
+        composeRule
+            .onNodeWithTag(LoginTestTag.LOCKED_TEXT)
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithTag(LoginTestTag.LOCKED_TEXT)
+            .assertTextContains(message)
+
     }
 
     fun assertUsernameValue(value: String) = apply {
@@ -86,10 +98,60 @@ class LoginScreenActions(private val composeRule: ComposeTestRule) {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(value)))
     }
 
-    fun assertRememberedIschecked(isChecked: Boolean) = apply {
+    fun assertRememberedIsOn() = apply {
         composeRule
             .onNodeWithTag(LoginTestTag.REMEMBER_ME_CHECKBOX)
             .assertIsOn()
            }
+
+    fun assertRememberedIsOff() = apply {
+        composeRule
+            .onNodeWithTag(LoginTestTag.REMEMBER_ME_CHECKBOX)
+            .assertIsOff()
+    }
+
+    fun assertLoginButtonExists() {
+        composeRule
+            .onNodeWithTag(LoginTestTag.LOGIN_BUTTON)
+            .assertExists()
+    }
+
+    fun assertUsernameFieldExists(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.USERNAME_FIELD)
+            .assertExists()
+
+    }
+
+    fun assertPasswordFieldExists(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.PASSWORD_FIELD)
+            .assertExists()
+
+    }
+
+    fun assertLoadingIndicatorExists(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.LOADING_INDICATOR)
+            .assertExists()
+    }
+
+    fun assertErrorTextDoesNotExist(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.ERROR_TEXT)
+            .assertDoesNotExist()
+    }
+    fun assertRememberMeCheckboxExists(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.REMEMBER_ME_CHECKBOX)
+            .assertExists()
+    }
+
+    fun assertLoadingIndicatorDoesNotExist(){
+        composeRule
+            .onNodeWithTag(LoginTestTag.LOADING_INDICATOR)
+            .assertDoesNotExist()
+    }
+
 
 }

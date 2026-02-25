@@ -10,11 +10,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 
-class NetworkMonitorImpl(private val context: Context) : NetworkMonitor {
-    override val isConnected: Flow<Boolean> = callbackFlow {
-        val connectivityManager =
-            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+class NetworkMonitorImpl(
+    context: Context,
+    private val connectivityManager: ConnectivityManager =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+) : NetworkMonitor {
 
+    override val isConnected: Flow<Boolean> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 channel.trySend(true)
@@ -31,12 +33,11 @@ class NetworkMonitorImpl(private val context: Context) : NetworkMonitor {
 
         connectivityManager.registerNetworkCallback(request, callback)
 
-        // Initial check
-        val isConnected = connectivityManager.activeNetwork?.let {
+        val initial = connectivityManager.activeNetwork?.let {
             connectivityManager.getNetworkCapabilities(it)
                 ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         } ?: false
-        channel.trySend(isConnected)
+        channel.trySend(initial)
 
         awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
     }.conflate()

@@ -13,7 +13,7 @@ open class LoginViewModel(
     protected val _uiState = MutableStateFlow<LoginUiState>(LoginUiState.Idle)
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    private var failedAttempts = 0
+     var failedAttempts = 0
     private val maxAttempts = 3
 
     init {
@@ -64,7 +64,7 @@ open class LoginViewModel(
         _uiState.value = LoginUiState.Idle
     }
 
-    fun resetState() {
+    open fun resetState() {
         _uiState.value = LoginUiState.Idle
     }
 }

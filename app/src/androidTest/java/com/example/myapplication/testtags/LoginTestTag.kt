@@ -7,6 +7,7 @@ object LoginTestTag {
     const val LOGIN_BUTTON = "loginButton"
     const val LOADING_INDICATOR = "loadingIndicator"
     const val ERROR_TEXT = "errorText"
+    const val LOCKED_TEXT = "lockedText"
     const val LOGIN_BUTTON_TEXT = "Login"
 
 }

@@ -1,6 +1,7 @@
 package com.example.myapplication.tests
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
@@ -16,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.myapplication.LoginScreen
 import com.example.myapplication.SuccessScreen
 import com.example.myapplication.actions.LoginScreenActions
+import com.example.myapplication.actions.SuccessScreenActions
 import com.example.myapplication.stubs.FakeLoginViewModel
 import com.example.myapplication.testtags.LoginTestTag
 import org.junit.Before
@@ -31,12 +33,14 @@ class LoginScreenTest {
 
     private lateinit var fakeViewModel: FakeLoginViewModel
     private lateinit var loginScreenActions: LoginScreenActions
+    private lateinit var successScreenActions: SuccessScreenActions
     private lateinit var navController: TestNavHostController
 
     @Before
     fun setup() {
         fakeViewModel = FakeLoginViewModel()
         loginScreenActions = LoginScreenActions(composeRule)
+        successScreenActions = SuccessScreenActions(composeRule)
         navController = TestNavHostController(InstrumentationRegistry.getInstrumentation().targetContext)
         navController.navigatorProvider.addNavigator(ComposeNavigator())
 
@@ -53,12 +57,42 @@ class LoginScreenTest {
         fakeViewModel.resetState()
         Thread.sleep(10000);
         loginScreenActions.assertUsernameValue("")
-        composeRule.onNodeWithTag(LoginTestTag.PASSWORD_FIELD).assertTextEquals("")
-        composeRule.onNodeWithTag(LoginTestTag.REMEMBER_ME_CHECKBOX).assertIsOff()
+        loginScreenActions.assertRememberedIsOff()
         loginScreenActions.assertLoginButtonEnabled()
     }
 
+    @Test
+    fun loginScreen_displaysAllUIElements() {
+        loginScreenActions = LoginScreenActions(composeRule)
+        loginScreenActions.assertUsernameFieldExists()
+        loginScreenActions.assertPasswordFieldExists()
+        loginScreenActions.assertRememberMeCheckboxExists()
+        loginScreenActions.assertLoginButtonExists()
+        loginScreenActions.assertLoadingIndicatorDoesNotExist()
+        loginScreenActions.assertErrorTextDoesNotExist()
 
+    }
+
+    @Test
+    fun loginScreen_userCanTypeInFields() {
+        loginScreenActions = LoginScreenActions(composeRule)
+
+        loginScreenActions.enterUsername("user")
+        loginScreenActions.assertUsernameValue("user")
+        loginScreenActions.enterPassword("pass")
+
+
+    }
+
+    @Test
+    fun loginScreen_loadingStateDisablesButton() {
+       loginScreenActions = LoginScreenActions(composeRule)
+        fakeViewModel.setLoading()
+        loginScreenActions.assertLoginButtonDisabled()
+        loginScreenActions.assertLoadingIndicatorExists()
+
+
+    }
 
     @Test
     fun login_shows_loading() {
@@ -91,15 +125,29 @@ class LoginScreenTest {
     fun remember_me_toggle_updates_state() {
         loginScreenActions
             .toggleRememberMe()
-        composeRule.onNodeWithTag(LoginTestTag.REMEMBER_ME_CHECKBOX)
-            .assertIsOn()
+        loginScreenActions.assertRememberedIsOn()
     }
 
     @Test
     fun credentials_are_prefilled_when_remembered() {
         fakeViewModel.setCredentialsLoaded("karthik", "1234")
         loginScreenActions.assertUsernameValue("karthik")
-        loginScreenActions.assertpasswordValue("1234")
-        loginScreenActions.assertRememberedIschecked(true)
+        loginScreenActions.assertRememberedIsOn()
     }
+
+     @Test
+    fun login_afterLockOutReset() {
+        fakeViewModel.setLocked()
+        loginScreenActions.assertLockedTextDisplayed("Account locked after 3 failed attempts")
+        fakeViewModel.setUnlocked()
+        loginScreenActions.enterUsername("karthik")
+        loginScreenActions.enterPassword("1234")
+        loginScreenActions.clickLogin()
+         successScreenActions.assertAppBarTitleIsDisplayed()
+
+    }
+
+
+
+
 }

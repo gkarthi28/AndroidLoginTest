@@ -89,11 +89,13 @@ fun LoginScreen(navController: NavController, viewModel: LoginViewModel) {
             )
             is LoginUiState.Locked -> Text(
                 text = "Account locked after 3 failed attempts",
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.error ,
+               modifier = Modifier.testTag("lockedText")
             )
             is LoginUiState.Offline -> Text(
                 text = "No internet connection",
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("offlineText")
             )
             else -> {}
         }

@@ -40,4 +40,8 @@ To log in to the application, you can use the following credentials:
 *   **Username**: `user`
 *   **Password**: `pass`
 
+For Tests : 
+username :`karthik`
+password : `1234`
+
 

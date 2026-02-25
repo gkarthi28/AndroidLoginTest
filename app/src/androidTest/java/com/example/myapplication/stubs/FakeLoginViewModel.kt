@@ -18,11 +18,21 @@ class FakeLoginViewModel :
     }
 
     fun setLocked() {
+
         _uiState.value = LoginUiState.Locked
     }
 
     fun setOffline() {
         _uiState.value = LoginUiState.Offline
+    }
+
+    fun setUnlocked() {
+        failedAttempts = 0
+        _uiState.value = LoginUiState.Idle
+    }
+
+    override fun resetState() {
+        _uiState.value = LoginUiState.Idle
     }
 
     fun setCredentialsLoaded(username: String, password: String) {

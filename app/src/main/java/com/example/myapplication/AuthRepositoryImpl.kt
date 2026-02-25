@@ -7,7 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-private val Context.dataStore by preferencesDataStore("user_prefs")
+internal val Context.dataStore by preferencesDataStore("user_prefs")
 
 class AuthRepositoryImpl(private val context: Context) : AuthRepository {
 

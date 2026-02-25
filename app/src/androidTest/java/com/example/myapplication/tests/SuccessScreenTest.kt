@@ -13,6 +13,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.myapplication.LoginScreen
 import com.example.myapplication.SuccessScreen
+import com.example.myapplication.actions.LoginScreenActions
+import com.example.myapplication.actions.SuccessScreenActions
 import com.example.myapplication.stubs.FakeLoginViewModel
 import org.junit.Before
 import org.junit.Rule
@@ -26,10 +28,16 @@ class SuccessScreenTest {
     val composeRule = createComposeRule()
 
     private lateinit var navController: TestNavHostController
+    private lateinit var successScreenActions : SuccessScreenActions
+    private lateinit var loginScreenActions : LoginScreenActions
+
+
 
     @SuppressLint("ViewModelConstructorInComposable")
     @Before
     fun setup() {
+        loginScreenActions = LoginScreenActions(composeRule)
+        successScreenActions = SuccessScreenActions(composeRule)
         navController = TestNavHostController(InstrumentationRegistry.getInstrumentation().targetContext)
         navController.navigatorProvider.addNavigator(ComposeNavigator())
         composeRule.setContent {
@@ -38,22 +46,24 @@ class SuccessScreenTest {
                 composable("login") { LoginScreen(navController, FakeLoginViewModel()) }
             }
         }
+
     }
 
     @Test
     fun successScreen_displaysSuccessMessage() {
-        composeRule.onNodeWithText("Login Successful!").assertIsDisplayed()
+        successScreenActions.assertSuccessScreenIsDisplayed()
     }
 
     @Test
     fun successScreen_displaysAppBarTitle() {
-        composeRule.onNodeWithText("Success").assertIsDisplayed()
+        successScreenActions.assertAppBarTitleIsDisplayed()
     }
 
     @Test
     fun successScreen_logoutButtonNavigatesToLogin() {
-        composeRule.onNodeWithText("Logout").performClick()
+        successScreenActions.assertLogOutButtonIsDisplayed()
+        successScreenActions.logOutButtonClick()
+        loginScreenActions.assertLoginButtonExists()
 
-        composeRule.onNodeWithText("Username").assertIsDisplayed()
     }
 }
