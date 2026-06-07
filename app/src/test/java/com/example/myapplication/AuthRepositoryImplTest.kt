@@ -36,7 +36,8 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `login with valid credentials returns success`() = runTest {
-        val result = repo.login("user", "pass")
+        val pass = SecureString.fromString("pass")
+        val result = repo.login("user", pass)
 
         assertTrue(result.isSuccess)
         assertEquals(true, result.getOrNull())
@@ -44,7 +45,8 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `login with invalid username returns failure`() = runTest {
-        val result = repo.login("wrong", "pass")
+        val pass = SecureString.fromString("pass")
+        val result = repo.login("wrong", pass)
 
         assertTrue(result.isFailure)
         assertEquals("Invalid credentials", result.exceptionOrNull()?.message)
@@ -52,7 +54,8 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `login with invalid password returns failure`() = runTest {
-        val result = repo.login("user", "wrong")
+        val pass = SecureString.fromString("wrong")
+        val result = repo.login("user", pass)
 
         assertTrue(result.isFailure)
         assertEquals("Invalid credentials", result.exceptionOrNull()?.message)
@@ -60,14 +63,17 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `saveRememberMe persists credentials to DataStore`() = runTest {
-        repo.saveRememberMe("alice", "secret")
+        val secret = SecureString.fromString("secret")
+        repo.saveRememberMe("alice", secret)
 
         val repo2 = AuthRepositoryImpl(context)
         val creds = repo2.getRememberedCredentials()
 
         assertNotNull(creds)
         assertEquals("alice", creds!!.first)
-        assertEquals("secret", creds.second)
+        assertTrue(creds.second.contentEquals("secret"))
+        
+        creds.second.clear()
     }
 
     @Test

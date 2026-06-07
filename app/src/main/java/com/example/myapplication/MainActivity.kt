@@ -9,7 +9,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
-    private val loginViewModel by viewModels<LoginViewModel> { LoginViewModelFactory(applicationContext) }
+    private val loginViewModel by viewModels<LoginViewModel> { 
+        LoginViewModelFactory(applicationContext, this) 
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

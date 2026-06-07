@@ -2,48 +2,92 @@ package com.example.myapplication
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
+import java.io.IOException
 
-internal val Context.dataStore by preferencesDataStore("user_prefs")
+class AuthRepositoryImpl(
+    private val context: Context
+) : AuthRepository {
 
-class AuthRepositoryImpl(private val context: Context) : AuthRepository {
+    private val cryptoManager = CryptoManager()
 
-    private object PreferencesKeys {
-        val USERNAME = stringPreferencesKey("username")
-        val PASSWORD = stringPreferencesKey("password")
-    }
+    override suspend fun login(
+        username: String,
+        password: SecureString
+    ): Result<Boolean> {
+        return try {
+            withTimeout(10000L) {
+                delay(1000)
 
-    private val dummyUser = "user"
-    private val dummyPassword = "pass"
-
-    override suspend fun login(username: String, password: String): Result<Boolean> {
-        delay(1000) // Simulate network
-        return if (username == dummyUser && password == dummyPassword) {
-            Result.success(true)
-        } else {
-            Result.failure(Exception("Invalid credentials"))
+                // Comparing with BuildConfig.DUMMY_PASSWORD (which is a String)
+                if (
+                    username == BuildConfig.DUMMY_USERNAME &&
+                    password.contentEquals(BuildConfig.DUMMY_PASSWORD)
+                ) {
+                    Result.success(true)
+                } else {
+                    Result.failure(Exception("Invalid credentials"))
+                }
+            }
+        } catch (_: TimeoutCancellationException) {
+            Result.failure(
+                Exception("Request timed out. Please try again.")
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            // Ideally we don't clear it here if it's passed from outside, 
+            // but for security it's better to ensure it's cleared eventually.
+            // However, the caller might still need it (though they shouldn't).
+            // Usually, the one who creates it should clear it.
         }
     }
 
-    override suspend fun saveRememberMe(username: String, password: String) {
+    override suspend fun saveRememberMe(
+        username: String,
+        password: SecureString
+    ) {
+        val encryptedPassword =
+            cryptoManager.encrypt(password)
+
+        context.dataStore.edit { prefs ->
+            prefs[AuthKeys.USERNAME] = username
+            prefs[AuthKeys.PASSWORD] = encryptedPassword
+        }
+    }
+
+    override suspend fun getRememberedCredentials():
+            Pair<String, SecureString>? {
+
+        val prefs = try {
+            context.dataStore.data.first()
+        } catch (_: IOException) {
+            emptyPreferences()
+        }
+
+        val username = prefs[AuthKeys.USERNAME]
+        val encryptedPassword = prefs[AuthKeys.PASSWORD]
+
+        if (
+            username.isNullOrEmpty() ||
+            encryptedPassword.isNullOrEmpty()
+        ) {
+            return null
+        }
+
+        val decryptedPassword =
+            cryptoManager.decryptToSecureString(encryptedPassword)
+
+        return username to decryptedPassword
+    }
+
+    override suspend fun logout() {
         context.dataStore.edit {
-            it[PreferencesKeys.USERNAME] = username
-            it[PreferencesKeys.PASSWORD] = password
-        }
-    }
-
-    override suspend fun getRememberedCredentials(): Pair<String, String>? {
-        val preferences = context.dataStore.data.first()
-        val username = preferences[PreferencesKeys.USERNAME]
-        val password = preferences[PreferencesKeys.PASSWORD]
-
-        return if (username != null && password != null) {
-            username to password
-        } else {
-            null
+            it.clear()
         }
     }
 }

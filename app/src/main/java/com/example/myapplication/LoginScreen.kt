@@ -21,11 +21,19 @@ fun LoginScreen(navController: NavController, viewModel: LoginViewModel) {
         when (val state = uiState) {
             is LoginUiState.CredentialsLoaded -> {
                 username = state.username
-                password = state.password
+                password = state.password.use { String(it) }
+                // Clear the secure string once it's been converted to the UI state
+                state.password.clear()
                 rememberMe = true
             }
             is LoginUiState.Success -> {
+                // Clear password from memory on successful login
+                password = ""
                 navController.navigate("success")
+            }
+            is LoginUiState.Error -> {
+                // Optional: clear password on error as well for maximum security
+                // password = "" 
             }
             else -> {}
         }
@@ -71,8 +79,15 @@ fun LoginScreen(navController: NavController, viewModel: LoginViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = { viewModel.login(username, password, rememberMe) },
-            enabled = uiState != LoginUiState.Loading,
+            onClick = { 
+                viewModel.login(username, SecureString.fromString(password), rememberMe)
+                // We clear it here if we want to be very aggressive, 
+                // but usually we wait for Success to avoid clearing during Loading if we want to keep it visible.
+                // However, since it's already "in" the SecureString sent to the VM, 
+                // we can clear the UI state string now to reduce its lifetime in memory.
+                password = ""
+            },
+            enabled = uiState != LoginUiState.Loading && uiState !is LoginUiState.Locked,
             modifier = Modifier.testTag("loginButton")
         ) {
             Text("Login")
@@ -82,21 +97,32 @@ fun LoginScreen(navController: NavController, viewModel: LoginViewModel) {
 
         when (uiState) {
             is LoginUiState.Loading -> CircularProgressIndicator(modifier = Modifier.testTag("loadingIndicator"))
-            is LoginUiState.Error -> Text(
-                text = (uiState as LoginUiState.Error).message,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("errorText")
-            )
-            is LoginUiState.Locked -> Text(
-                text = "Account locked after 3 failed attempts",
-                color = MaterialTheme.colorScheme.error ,
-               modifier = Modifier.testTag("lockedText")
-            )
-            is LoginUiState.Offline -> Text(
-                text = "No internet connection",
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.testTag("offlineText")
-            )
+            is LoginUiState.Error -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = (uiState as LoginUiState.Error).message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("errorText")
+                    )
+                }
+            }
+            is LoginUiState.Locked -> {
+                val seconds = (uiState as LoginUiState.Locked).secondsRemaining
+                Text(
+                    text = "Account locked. Try again in $seconds seconds",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("lockedText")
+                )
+            }
+            is LoginUiState.Offline -> {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "No internet connection",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("offlineText")
+                    )
+                }
+            }
             else -> {}
         }
     }
